@@ -1,0 +1,440 @@
+{
+  "info": {
+    "name": "SmashCourt POS API",
+    "description": "Postman Collection for SmashCourt Pickleball Facility Counter POS Backend (Spring Boot 4.2)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "cardId", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "approvalId", "value": "" },
+    { "key": "dayClosingId", "value": "" },
+    { "key": "slotId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.token) { pm.collectionVariables.set('token', json.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"ADMIN\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Quick Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.token) { pm.collectionVariables.set('token', json.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"EMPLOYEE\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/quick-login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Counter (Employee / Admin)",
+      "item": [
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/counter/products"
+          }
+        },
+        {
+          "name": "List Slot Bookings",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/counter/slot-bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "counter", "slot-bookings"],
+              "query": [
+                { "key": "date", "value": "2026-12-02", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Book Slot",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-12-02\",\n  \"startTimeLabel\": \"6:00 PM\",\n  \"endTimeLabel\": \"7:00 PM\",\n  \"courtNumber\": \"Court 1\",\n  \"customerName\": \"Rahul Sharma\"\n}"
+            },
+            "url": "{{baseUrl}}/api/counter/slot-bookings"
+          }
+        },
+        {
+          "name": "List Saved Cards",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/counter/cards"
+          }
+        },
+        {
+          "name": "Create Customer Card",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Amit Patel\",\n  \"courtNumber\": \"Court 2\",\n  \"mobileNumber\": \"9876543210\",\n  \"items\": [\n    { \"productId\": \"{{productId}}\", \"quantity\": 2 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/counter/cards"
+          }
+        },
+        {
+          "name": "Update Card Items",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"productId\": \"{{productId}}\", \"quantity\": 3 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/counter/cards/{{cardId}}/items"
+          }
+        },
+        {
+          "name": "Submit Customer Card",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethod\": \"UPI\"\n}"
+            },
+            "url": "{{baseUrl}}/api/counter/cards/{{cardId}}/submit"
+          }
+        },
+        {
+          "name": "Submit Quick Transaction",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"productId\": \"{{productId}}\", \"quantity\": 1 }\n  ],\n  \"paymentMethod\": \"CASH\"\n}"
+            },
+            "url": "{{baseUrl}}/api/counter/quick-transactions"
+          }
+        },
+        {
+          "name": "List Submitted Transactions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/counter/transactions"
+          }
+        },
+        {
+          "name": "Get Day Summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/counter/day-summary"
+          }
+        },
+        {
+          "name": "Close Employee Day",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"declaredCash\": 500\n}"
+            },
+            "url": "{{baseUrl}}/api/counter/day-summary/close"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Slot Bookings",
+          "item": [
+            {
+              "name": "List Slot Bookings (Filtered)",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/slot-bookings",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "admin", "slot-bookings"],
+                  "query": [
+                    { "key": "courtNumber", "value": "Court 1", "disabled": true },
+                    { "key": "paymentStatus", "value": "PENDING", "disabled": true },
+                    { "key": "bookedBy", "value": "Arjun Mehta", "disabled": true },
+                    { "key": "fromDate", "value": "2026-12-01", "disabled": true },
+                    { "key": "toDate", "value": "2026-12-31", "disabled": true }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Update Slot Payment Status",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PAID\"\n}"
+                },
+                "url": "{{baseUrl}}/api/admin/slot-bookings/{{slotId}}/payment-status"
+              }
+            },
+            {
+              "name": "Export Slot Bookings CSV",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/slot-bookings/export/csv",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "admin", "slot-bookings", "export", "csv"],
+                  "query": [
+                    { "key": "courtNumber", "value": "Court 1", "disabled": true },
+                    { "key": "paymentStatus", "value": "PAID", "disabled": true },
+                    { "key": "bookedBy", "value": "Arjun Mehta", "disabled": true },
+                    { "key": "fromDate", "value": "2026-12-01", "disabled": true },
+                    { "key": "toDate", "value": "2026-12-31", "disabled": true }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Export Slot Bookings PDF",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/slot-bookings/export/pdf",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "admin", "slot-bookings", "export", "pdf"],
+                  "query": [
+                    { "key": "courtNumber", "value": "Court 1", "disabled": true },
+                    { "key": "paymentStatus", "value": "PAID", "disabled": true },
+                    { "key": "bookedBy", "value": "Arjun Mehta", "disabled": true },
+                    { "key": "fromDate", "value": "2026-12-01", "disabled": true },
+                    { "key": "toDate", "value": "2026-12-31", "disabled": true }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "List All Transactions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/transactions"
+          }
+        },
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/products"
+          }
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sports Drink 500 ml\",\n  \"category\": \"BEVERAGES\",\n  \"price\": 50,\n  \"stockQty\": 25\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/products"
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sports Drink 500 ml\",\n  \"category\": \"BEVERAGES\",\n  \"price\": 55,\n  \"stockQty\": 30\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Toggle Product Availability",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/products/{{productId}}/toggle"
+          }
+        },
+        {
+          "name": "Add Stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 10,\n  \"notes\": \"Restocked\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/inventory/{{productId}}/add-stock"
+          }
+        },
+        {
+          "name": "Adjust Stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delta\": -2,\n  \"reason\": \"Damaged items\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/inventory/{{productId}}/adjust"
+          }
+        },
+        {
+          "name": "List Employees",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/employees"
+          }
+        },
+        {
+          "name": "Create Employee",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rohan Verma\",\n  \"employeeCode\": \"EMP-108\",\n  \"email\": \"rohan.verma@smashcourt.in\",\n  \"password\": \"1234\",\n  \"shiftLabel\": \"Evening Shift • 02:00 PM – 10:00 PM\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/employees"
+          }
+        },
+        {
+          "name": "Toggle Employee Active",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/employees/{{employeeId}}/toggle"
+          }
+        },
+        {
+          "name": "List Approvals",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/approvals"
+          }
+        },
+        {
+          "name": "Resolve Approval",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approved\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/approvals/{{approvalId}}/resolve"
+          }
+        },
+        {
+          "name": "List Day Closings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/day-closings"
+          }
+        },
+        {
+          "name": "Update Day Closing Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/day-closings/{{dayClosingId}}/status"
+          }
+        },
+        {
+          "name": "Get Facility Settings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/settings"
+          }
+        },
+        {
+          "name": "Update Facility Settings",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"facilityName\": \"SmashCourt Pickleball Arena\",\n  \"courtCount\": 4,\n  \"upiId\": \"smashcourt@upi\",\n  \"lowStockThreshold\": 5,\n  \"allowQuickEntry\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/settings"
+          }
+        }
+      ]
+    }
+  ]
+}

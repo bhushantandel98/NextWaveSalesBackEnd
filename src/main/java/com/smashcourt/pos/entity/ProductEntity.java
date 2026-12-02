@@ -17,6 +17,10 @@ public class ProductEntity {
     @Column(nullable = false)
     private ProductCategory category;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(255) default 'SELL'")
+    private ProductSaleType saleType = ProductSaleType.SELL;
+
     @Column(nullable = false)
     private int price;
 
@@ -34,6 +38,8 @@ public class ProductEntity {
     public void setName(String name) { this.name = name; }
     public ProductCategory getCategory() { return category; }
     public void setCategory(ProductCategory category) { this.category = category; }
+    public ProductSaleType getSaleType() { return saleType; }
+    public void setSaleType(ProductSaleType saleType) { this.saleType = saleType; }
     public int getPrice() { return price; }
     public void setPrice(int price) { this.price = price; }
     public int getStockQty() { return stockQty; }

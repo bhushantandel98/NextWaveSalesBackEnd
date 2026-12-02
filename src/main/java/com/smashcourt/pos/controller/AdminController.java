@@ -5,6 +5,7 @@ import com.smashcourt.pos.entity.*;
 import com.smashcourt.pos.repository.*;
 import com.smashcourt.pos.service.SlotBookingService;
 import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -28,6 +29,7 @@ public class AdminController {
     private final FacilitySettingsRepository settingsRepo;
     private final PasswordEncoder passwordEncoder;
     private final SlotBookingService slotBookingService;
+    private final PlayerRepository playerRepo;
 
     public AdminController(
             TransactionRepository txnRepo,
@@ -37,7 +39,8 @@ public class AdminController {
             DayClosingRepository dayClosingRepo,
             FacilitySettingsRepository settingsRepo,
             PasswordEncoder passwordEncoder,
-            SlotBookingService slotBookingService
+            SlotBookingService slotBookingService,
+            PlayerRepository playerRepo
     ) {
         this.txnRepo = txnRepo;
         this.productRepo = productRepo;
@@ -47,6 +50,7 @@ public class AdminController {
         this.settingsRepo = settingsRepo;
         this.passwordEncoder = passwordEncoder;
         this.slotBookingService = slotBookingService;
+        this.playerRepo = playerRepo;
     }
 
     @GetMapping("/transactions")
@@ -61,13 +65,7 @@ public class AdminController {
 
     @PostMapping("/products")
     public ProductEntity createProduct(@Valid @RequestBody ProductUpsertRequest req) {
-        var p = new ProductEntity();
-        p.setName(req.name().trim());
-        p.setCategory(req.category());
-        p.setPrice(req.price());
-        p.setStockQty(req.stockQty());
-        p.setAvailable(req.stockQty() > 0);
-        return productRepo.save(p);
+        return applyProductRequest(new ProductEntity(), req);
     }
 
     @PutMapping("/products/{id}")
@@ -77,11 +75,17 @@ public class AdminController {
     ) {
         ProductEntity p = productRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        return applyProductRequest(p, req);
+    }
+
+    private ProductEntity applyProductRequest(ProductEntity p, ProductUpsertRequest req) {
+        var saleType = req.saleType() != null ? req.saleType() : ProductSaleType.SELL;
         p.setName(req.name().trim());
         p.setCategory(req.category());
+        p.setSaleType(saleType);
         p.setPrice(req.price());
         p.setStockQty(req.stockQty());
-        p.setAvailable(req.stockQty() > 0);
+        p.setAvailable(saleType == ProductSaleType.RENT || req.stockQty() > 0);
         return productRepo.save(p);
     }
 
@@ -91,6 +95,22 @@ public class AdminController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
         p.setAvailable(!p.isAvailable());
         return productRepo.save(p);
+    }
+
+    @DeleteMapping("/products/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProduct(@PathVariable UUID id) {
+        if (!productRepo.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        try {
+            productRepo.deleteById(id);
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Cannot delete product used in existing cards or transactions"
+            );
+        }
     }
 
     @PostMapping("/inventory/{productId}/add-stock")
@@ -244,5 +264,41 @@ public class AdminController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"slot-bookings.pdf\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
+    }
+
+    @GetMapping("/players")
+    public List<PlayerEntity> players() {
+        return playerRepo.findAllByOrderByNameAsc();
+    }
+
+    @PostMapping("/players")
+    public PlayerEntity createPlayer(@Valid @RequestBody PlayerCreateRequest req) {
+        String trimmedName = req.name().trim();
+        if (playerRepo.existsByNameIgnoreCase(trimmedName)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Player already exists");
+        }
+        var player = new PlayerEntity();
+        player.setName(trimmedName);
+        if (req.mobileNumber() != null && !req.mobileNumber().isBlank()) {
+            player.setMobileNumber(req.mobileNumber().trim());
+        }
+        return playerRepo.save(player);
+    }
+
+    @PatchMapping("/players/{id}/toggle")
+    public PlayerEntity togglePlayer(@PathVariable UUID id) {
+        PlayerEntity player = playerRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found"));
+        player.setActive(!player.isActive());
+        return playerRepo.save(player);
+    }
+
+    @DeleteMapping("/players/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePlayer(@PathVariable UUID id) {
+        if (!playerRepo.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found");
+        }
+        playerRepo.deleteById(id);
     }
 }

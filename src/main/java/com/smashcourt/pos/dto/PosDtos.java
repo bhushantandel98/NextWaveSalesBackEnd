@@ -49,6 +49,7 @@ public final class PosDtos {
     public record ProductUpsertRequest(
             @NotBlank String name,
             @NotNull ProductCategory category,
+            ProductSaleType saleType,
             @Min(1) int price,
             @Min(0) int stockQty
     ) {}
@@ -84,4 +85,9 @@ public final class PosDtos {
     ) {}
 
     public record UpdateSlotPaymentStatusRequest(@NotNull PaymentStatus status) {}
+
+    public record PlayerCreateRequest(
+            @NotBlank String name,
+            String mobileNumber
+    ) {}
 }

@@ -25,24 +25,32 @@ public class CounterController {
     private final TransactionRepository txnRepo;
     private final DayClosingRepository dayClosingRepo;
     private final SlotBookingService slotBookingService;
+    private final PlayerRepository playerRepo;
 
     public CounterController(
             ProductRepository productRepo,
             CustomerCardRepository cardRepo,
             TransactionRepository txnRepo,
             DayClosingRepository dayClosingRepo,
-            SlotBookingService slotBookingService
+            SlotBookingService slotBookingService,
+            PlayerRepository playerRepo
     ) {
         this.productRepo = productRepo;
         this.cardRepo = cardRepo;
         this.txnRepo = txnRepo;
         this.dayClosingRepo = dayClosingRepo;
         this.slotBookingService = slotBookingService;
+        this.playerRepo = playerRepo;
     }
 
     @GetMapping("/products")
     public List<ProductEntity> products() {
         return productRepo.findAll();
+    }
+
+    @GetMapping("/players")
+    public List<PlayerEntity> players() {
+        return playerRepo.findByActiveTrueOrderByNameAsc();
     }
 
     @GetMapping("/slot-bookings")
@@ -246,7 +254,10 @@ public class CounterController {
     }
 
     private void decrementStockIfTracked(ProductEntity product, int qty) {
-        if (product.getCategory() == ProductCategory.PARKING) return;
+        if (product.getCategory() == ProductCategory.PARKING
+                || product.getSaleType() == ProductSaleType.RENT) {
+            return;
+        }
         int next = Math.max(0, product.getStockQty() - qty);
         product.setStockQty(next);
         if (next == 0) {

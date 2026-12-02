@@ -12,7 +12,8 @@
     { "key": "employeeId", "value": "" },
     { "key": "approvalId", "value": "" },
     { "key": "dayClosingId", "value": "" },
-    { "key": "slotId", "value": "" }
+    { "key": "slotId", "value": "" },
+    { "key": "playerId", "value": "" }
   ],
   "auth": {
     "type": "bearer",
@@ -97,6 +98,13 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/counter/products"
+          }
+        },
+        {
+          "name": "List Active Players",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/counter/players"
           }
         },
         {
@@ -212,6 +220,44 @@
       "name": "Admin",
       "item": [
         {
+          "name": "Players",
+          "item": [
+            {
+              "name": "List Players",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/admin/players"
+              }
+            },
+            {
+              "name": "Add Player",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Rahul Sharma\",\n  \"mobileNumber\": \"9876543210\"\n}"
+                },
+                "url": "{{baseUrl}}/api/admin/players"
+              }
+            },
+            {
+              "name": "Toggle Player Active",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/api/admin/players/{{playerId}}/toggle"
+              }
+            },
+            {
+              "name": "Delete Player",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/api/admin/players/{{playerId}}"
+              }
+            }
+          ]
+        },
+        {
           "name": "Slot Bookings",
           "item": [
             {
@@ -303,7 +349,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Sports Drink 500 ml\",\n  \"category\": \"BEVERAGES\",\n  \"price\": 50,\n  \"stockQty\": 25\n}"
+              "raw": "{\n  \"name\": \"Sports Drink 500 ml\",\n  \"category\": \"BEVERAGES\",\n  \"saleType\": \"SELL\",\n  \"price\": 50,\n  \"stockQty\": 25\n}"
             },
             "url": "{{baseUrl}}/api/admin/products"
           }
@@ -315,7 +361,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Sports Drink 500 ml\",\n  \"category\": \"BEVERAGES\",\n  \"price\": 55,\n  \"stockQty\": 30\n}"
+              "raw": "{\n  \"name\": \"Sports Drink 500 ml\",\n  \"category\": \"BEVERAGES\",\n  \"saleType\": \"RENT\",\n  \"price\": 55,\n  \"stockQty\": 30\n}"
             },
             "url": "{{baseUrl}}/api/admin/products/{{productId}}"
           }
@@ -325,6 +371,13 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/admin/products/{{productId}}/toggle"
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/admin/products/{{productId}}"
           }
         },
         {
